@@ -132,6 +132,7 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate, labels,
       {/* A card: the picture framed on its own, the words under it on the panel, never over the photo. */}
       <Link
         to={feature.href}
+        {...newTab(feature.href)}
         onClick={onNavigate}
         className={`group flex flex-col gap-4 border-r p-6 focus-visible:outline-none ${tone.rule}`}
       >
@@ -162,8 +163,10 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate, labels,
 
 function PanelContent({ section, onNavigate, labels, play }: { section: NavSection; onNavigate: () => void; labels: NavLabels; play: string }) {
   const { label, href, items = [], itemsTitle = label } = section
-  return items[0].image ? (
-    <FeaturedItems label={label} href={href} title={itemsTitle} feature={items[0]} items={items} onNavigate={onNavigate} labels={labels} play={play} />
+  // The card shows the first item with a picture, so the list can still open on one without.
+  const feature = items.find(({ image }) => image)
+  return feature ? (
+    <FeaturedItems label={label} href={href} title={itemsTitle} feature={feature} items={items} onNavigate={onNavigate} labels={labels} play={play} />
   ) : (
     <div className="p-6">
       <ItemList title={itemsTitle} items={items} onNavigate={onNavigate} play={play} />
@@ -189,7 +192,7 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
   useEffect(() => setMounted(true), [])
 
   // A featured image is only created on the first hover, too late to decode before the panel shows: fetch them up front.
-  const featured = sections.flatMap(({ items }) => items?.[0]?.image ?? []).join('\n')
+  const featured = sections.flatMap(({ items }) => items?.find(({ image }) => image)?.image ?? []).join('\n')
   useEffect(() => {
     if (!featured) return
     for (const src of featured.split('\n')) new Image().src = src
@@ -266,8 +269,10 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
           <div
             ref={blur}
             aria-hidden
-            className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 backdrop-blur-md transition-[opacity,visibility] duration-150 ${
-              open ? 'visible opacity-100' : 'invisible opacity-0'
+            // The blur itself eases between 0px and its full radius: Chromium snaps an opacity fade on a backdrop-filter.
+            // visibility rides the transition, so it only flips to hidden once the blur has run out.
+            className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 transition-[backdrop-filter,visibility] duration-150 ${
+              open ? 'visible backdrop-blur-md' : 'invisible backdrop-blur-[0px]'
             }`}
           />,
           document.body,
@@ -276,7 +281,7 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
           h-4 reaches the tabs' bottom edge and no further: any taller and it covers them, stealing their hover. */}
       <div
         ref={panel}
-        className={`absolute inset-x-0 top-[calc(100%+1px)] border-b ${tone.rule} ${tone.surface} transition-opacity duration-150 before:absolute before:inset-x-0 before:bottom-full before:h-4 ${
+        className={`absolute inset-x-0 top-[calc(100%+1px)] border-b ${tone.rule} ${tone.surface} transition-[opacity,visibility] duration-150 before:absolute before:inset-x-0 before:bottom-full before:h-4 ${
           open ? 'visible opacity-100' : 'invisible opacity-0'
         }`}
       >
