@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
+import ChevronIcon from './icons/ChevronIcon'
 import ExternalLinkIcon from './icons/ExternalLinkIcon'
-import { VEIL } from './hover'
+import './motion.css'
 import { useTheme, type Theme } from './theme'
 
 // Covers only what sits on the page; the featured item stays white-on-image in both themes.
@@ -87,19 +88,24 @@ function ItemLabel({ label, href }: Pick<NavItem, 'label' | 'href'>) {
   )
 }
 
-function ItemList({ title, items, onNavigate }: { title: string; items: NavItem[]; onNavigate: () => void }) {
+// Each entry rises a beat after the one above, so the list reads top to bottom as it lands.
+const STAGGER_MS = 40
+
+// play changes on every opening, so the list alone remounts and inks in again; the featured image stays decoded.
+function ItemList({ title, items, onNavigate, play }: { title: string; items: NavItem[]; onNavigate: () => void; play: string }) {
   const tone = useTone()
   return (
     <>
-      <p className={`dm-mono mb-5 text-sm uppercase tracking-[0.18em] ${tone.title}`}>{title}</p>
-      <ul className="flex flex-col gap-3">
-        {items.map((item) => (
+      <p className={`dm-mono mb-4 text-xs uppercase tracking-[0.18em] ${tone.title}`}>{title}</p>
+      <ul key={play} className="flex flex-col gap-3">
+        {items.map((item, i) => (
           <li key={item.href}>
             <Link
               to={item.href}
               {...newTab(item.href)}
               onClick={onNavigate}
-              className={`manrope group inline-flex items-center gap-1.5 text-lg tracking-tight transition-colors focus-visible:outline-none ${tone.item}`}
+              style={{ '--libtors-item-delay': `${i * STAGGER_MS}ms` } as CSSProperties}
+              className={`libtors-item-in manrope group inline-flex items-center gap-1.5 text-base tracking-tight transition-colors focus-visible:outline-none ${tone.item}`}
             >
               <ItemLabel {...item} />
             </Link>
@@ -110,7 +116,7 @@ function ItemList({ title, items, onNavigate }: { title: string; items: NavItem[
   )
 }
 
-function FeaturedItems({ label, href, title, feature, items, onNavigate, labels }: {
+function FeaturedItems({ label, href, title, feature, items, onNavigate, labels, play }: {
   label: string
   href?: string
   title: string
@@ -118,29 +124,27 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate, labels 
   items: NavItem[]
   onNavigate: () => void
   labels: NavLabels
+  play: string
 }) {
   const tone = useTone()
   return (
-    <div className="grid grid-cols-[3fr_2fr]">
+    <div className="grid grid-cols-[20rem_1fr]">
+      {/* A card: the picture framed on its own, the words under it on the panel, never over the photo. */}
       <Link
         to={feature.href}
         onClick={onNavigate}
-        className={`group relative block aspect-[2/1] overflow-hidden border-r focus-visible:outline-none ${tone.rule}`}
+        className={`group flex flex-col gap-4 border-r p-6 focus-visible:outline-none ${tone.rule}`}
       >
-        <img src={feature.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <span aria-hidden className={`${VEIL} bg-black/20 duration-500 group-focus-visible:bg-transparent`} />
-        <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.9),transparent_65%)]" />
-        <span className="absolute inset-x-0 bottom-0 p-6 md:p-8">
-          <span className="manrope block text-3xl font-semibold tracking-tight text-white">{feature.label}</span>
+        <img src={feature.image} alt="" className="aspect-video w-full rounded-xl object-cover" />
+        <span>
+          <span className={`manrope block text-lg font-semibold tracking-tight ${tone.on}`}>{feature.label}</span>
           {feature.description && (
-            <span className="manrope mt-2 line-clamp-2 max-w-lg text-base leading-relaxed text-white/70">
-              {feature.description}
-            </span>
+            <span className={`manrope mt-1.5 block text-sm leading-relaxed ${tone.link}`}>{feature.description}</span>
           )}
         </span>
       </Link>
-      <div className="flex flex-col p-6 md:p-8">
-        <ItemList title={title} items={items} onNavigate={onNavigate} />
+      <div className="flex flex-col p-6">
+        <ItemList title={title} items={items} onNavigate={onNavigate} play={play} />
         {href && (
           <Link
             to={href}
@@ -156,13 +160,13 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate, labels 
   )
 }
 
-function PanelContent({ section, onNavigate, labels }: { section: NavSection; onNavigate: () => void; labels: NavLabels }) {
+function PanelContent({ section, onNavigate, labels, play }: { section: NavSection; onNavigate: () => void; labels: NavLabels; play: string }) {
   const { label, href, items = [], itemsTitle = label } = section
   return items[0].image ? (
-    <FeaturedItems label={label} href={href} title={itemsTitle} feature={items[0]} items={items} onNavigate={onNavigate} labels={labels} />
+    <FeaturedItems label={label} href={href} title={itemsTitle} feature={items[0]} items={items} onNavigate={onNavigate} labels={labels} play={play} />
   ) : (
-    <div className="p-6 md:p-8">
-      <ItemList title={itemsTitle} items={items} onNavigate={onNavigate} />
+    <div className="p-6">
+      <ItemList title={itemsTitle} items={items} onNavigate={onNavigate} play={play} />
     </div>
   )
 }
@@ -175,12 +179,21 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
   const [open, setOpen] = useState<string>()
   // Outlives `open`, so the panel keeps its content while it fades out.
   const [shown, setShown] = useState<string>()
+  // Counts openings from closed, so the list plays in again each time.
+  const [opening, setOpening] = useState(0)
   // The blur is portaled to body, which the server render has no access to.
   const [mounted, setMounted] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const blur = useRef<HTMLDivElement>(null)
 
   useEffect(() => setMounted(true), [])
+
+  // A featured image is only created on the first hover, too late to decode before the panel shows: fetch them up front.
+  const featured = sections.flatMap(({ items }) => items?.[0]?.image ?? []).join('\n')
+  useEffect(() => {
+    if (!featured) return
+    for (const src of featured.split('\n')) new Image().src = src
+  }, [featured])
 
   // Before paint, so the blur never shows a frame cut to the previous section's height.
   useLayoutEffect(() => {
@@ -189,14 +202,17 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
 
   const show = (section: NavSection) => {
     if (!section.items?.[0]) return setOpen(undefined)
+    if (!open) setOpening((n) => n + 1)
     setOpen(section.label)
     setShown(section.label)
   }
   const close = () => setOpen(undefined)
   const section = sections.find(({ label }) => label === shown)
 
+  // No transition: Chromium can composite a background-color transition, and a composited layer
+  // inside the backdrop-filtered header blinks as it comes and goes (see hover.ts).
   const tabClass = (label: string) =>
-    `dm-mono block rounded-full px-3 py-2 text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none ${tone.tab} ${
+    `dm-mono flex items-center gap-1 rounded-full px-3 py-2 text-xs uppercase tracking-[0.18em] focus-visible:outline-none ${tone.tab} ${
       current === label || open === label ? tone.tabOn : tone.tabOff
     }`
 
@@ -215,6 +231,15 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
     >
       {sections.map((s) => {
         const expandable = Boolean(s.items?.[0])
+        const chevron = expandable && (
+          // The chevron's stroke spans the middle half of its box; the margin cancels the blank quarter on its right.
+          <ChevronIcon
+            width={12}
+            height={12}
+            className="-mr-[3px]"
+            turnClassName={`origin-center transition-transform duration-200 ease-out ${open === s.label ? '-rotate-90' : 'rotate-90'}`}
+          />
+        )
         const props = {
           'data-tab': s.label,
           'aria-expanded': expandable ? open === s.label : undefined,
@@ -226,10 +251,12 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
         return s.href ? (
           <Link key={s.label} to={s.href} onClick={close} aria-current={current === s.label ? 'page' : undefined} {...props}>
             {s.label}
+            {chevron}
           </Link>
         ) : (
           <button key={s.label} type="button" onClick={() => show(s)} {...props}>
             {s.label}
+            {chevron}
           </button>
         )
       })}
@@ -245,15 +272,16 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
           />,
           document.body,
         )}
-      {/* The strip above keeps the hover alive on the diagonal from a centered tab to the content, across the rest of the bar. */}
+      {/* The strip above keeps the hover alive on the diagonal from a centered tab to the content, across the rest of the bar.
+          h-4 reaches the tabs' bottom edge and no further: any taller and it covers them, stealing their hover. */}
       <div
         ref={panel}
-        className={`absolute inset-x-0 top-[calc(100%+1px)] border-b ${tone.rule} ${tone.surface} transition-opacity duration-150 before:absolute before:inset-x-0 before:bottom-full before:h-5 ${
+        className={`absolute inset-x-0 top-[calc(100%+1px)] border-b ${tone.rule} ${tone.surface} transition-opacity duration-150 before:absolute before:inset-x-0 before:bottom-full before:h-4 ${
           open ? 'visible opacity-100' : 'invisible opacity-0'
         }`}
       >
         <div className={`mx-auto w-[calc(100%-4rem)] max-w-6xl border-x ${tone.rule}`}>
-          {section && <PanelContent section={section} onNavigate={close} labels={labels} />}
+          {section && <PanelContent section={section} onNavigate={close} labels={labels} play={`${shown}-${opening}`} />}
         </div>
       </div>
     </div>

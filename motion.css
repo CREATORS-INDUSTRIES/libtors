@@ -52,6 +52,20 @@
   }
 }
 
+/* A list entry inks in from transparent; --libtors-item-delay staggers a list one entry after another.
+   Colour, not opacity or transform: these lists sit inside the backdrop-filtered header, where a
+   composited animation blinks in Chromium (see hover.ts). No `to` and `backwards` fill, so the
+   entry lands on its own colour and its hover colour still applies once the animation ends. */
+@keyframes libtors-item-in {
+  from {
+    color: transparent;
+  }
+}
+
+.libtors-item-in {
+  animation: libtors-item-in 0.4s ease-out var(--libtors-item-delay, 0s) backwards;
+}
+
 /* Marquee tracks hold their children twice, so half the track is one full loop. */
 @keyframes libtors-marquee {
   from {
@@ -72,7 +86,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .libtors-marquee {
+  .libtors-marquee,
+  .libtors-item-in {
     animation: none;
   }
 

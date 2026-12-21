@@ -8,16 +8,19 @@ const EDGE_FADE = 'linear-gradient(to right, transparent, black 8%, black 92%, t
 export default function Marquee({
   children,
   duration = '30s',
+  fade = true,
   className = '',
 }: {
   children: ReactNode
   duration?: string
+  /** Fades the row out at both ends; off, items run straight into the row's edges. */
+  fade?: boolean
   className?: string
 }) {
   return (
     <div
       className={`libtors-marquee-host ${className}`}
-      style={{ WebkitMaskImage: EDGE_FADE, maskImage: EDGE_FADE }}
+      style={fade ? { WebkitMaskImage: EDGE_FADE, maskImage: EDGE_FADE } : undefined}
     >
       <div
         className="libtors-marquee flex w-max"
