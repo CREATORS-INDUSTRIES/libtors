@@ -12,14 +12,14 @@ const useRule = () => (useTheme() === 'light' ? 'border-black/10' : 'border-whit
 // The framed column every page and the footer sit in. overflow-x-clip, not
 // hidden: full-bleed lines may not scroll the page sideways, and sticky rails keep working.
 // z-[1]: positioned or transformed cells flush with the frame would otherwise paint over its lines.
-export function Frame({ as: Tag = 'div', children }: { as?: 'div' | 'footer'; children: ReactNode }) {
+export function Frame({ as: Tag = 'div', lines = true, children }: { as?: 'div' | 'footer'; lines?: boolean; children: ReactNode }) {
   const rule = useRule()
   return (
     <Tag className="relative w-full overflow-x-clip">
-      <div
+      {lines && <div
         aria-hidden
         className={`${FRAME_BOX} pointer-events-none absolute inset-0 z-[1] hidden border-x ${rule} md:block`}
-      />
+      />}
       {children}
     </Tag>
   )
@@ -27,10 +27,20 @@ export function Frame({ as: Tag = 'div', children }: { as?: 'div' | 'footer'; ch
 
 // The last block meets the footer with no gap, and a Band there drops its bottom line,
 // since the footer opens with its own. fill keeps a short page a screen tall, footer
-// below the fold; off, the footer follows the content.
-export default function Page({ children, top = 'pt-32 md:pt-40', fill = true }: { children: ReactNode; top?: string; fill?: boolean }) {
+// below the fold; off, the footer follows the content. frame off drops the side lines.
+export default function Page({
+  children,
+  top = 'pt-32 md:pt-40',
+  fill = true,
+  frame = true,
+}: {
+  children: ReactNode
+  top?: string
+  fill?: boolean
+  frame?: boolean
+}) {
   return (
-    <Frame>
+    <Frame lines={frame}>
       <div className={`relative flex w-full flex-col items-center px-6 md:px-8 [&>*:last-child]:!mb-0 [&>[data-band]:last-child>[data-band-bottom]]:hidden ${fill ? 'min-h-screen' : ''} ${top}`}>
         {children}
       </div>
