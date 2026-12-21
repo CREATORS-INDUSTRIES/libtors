@@ -41,6 +41,16 @@ const TONE: Record<Theme, Record<string, string>> = {
 
 const useTone = () => TONE[useTheme()]
 
+// The menu's own words; sections and items arrive already in the reader's language.
+export interface NavLabels {
+  all: string
+  allOf: (section: string) => string
+  menu: string
+  close: string
+}
+
+const LABELS: NavLabels = { all: 'All', allOf: (section) => `All ${section}`, menu: 'Menu', close: 'Close' }
+
 export interface NavItem {
   label: string
   href: string
@@ -100,13 +110,14 @@ function ItemList({ title, items, onNavigate }: { title: string; items: NavItem[
   )
 }
 
-function FeaturedItems({ label, href, title, feature, items, onNavigate }: {
+function FeaturedItems({ label, href, title, feature, items, onNavigate, labels }: {
   label: string
   href?: string
   title: string
   feature: NavItem
   items: NavItem[]
   onNavigate: () => void
+  labels: NavLabels
 }) {
   const tone = useTone()
   return (
@@ -134,10 +145,10 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate }: {
           <Link
             to={href}
             onClick={onNavigate}
-            aria-label={`All ${label}`}
+            aria-label={labels.allOf(label)}
             className={`dm-mono mt-auto inline-flex self-end whitespace-nowrap rounded-full border px-4 py-2 text-xs uppercase tracking-[0.2em] transition-colors focus-visible:outline-none ${tone.pill}`}
           >
-            All
+            {labels.all}
           </Link>
         )}
       </div>
@@ -145,10 +156,10 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate }: {
   )
 }
 
-function PanelContent({ section, onNavigate }: { section: NavSection; onNavigate: () => void }) {
+function PanelContent({ section, onNavigate, labels }: { section: NavSection; onNavigate: () => void; labels: NavLabels }) {
   const { label, href, items = [], itemsTitle = label } = section
   return items[0].image ? (
-    <FeaturedItems label={label} href={href} title={itemsTitle} feature={items[0]} items={items} onNavigate={onNavigate} />
+    <FeaturedItems label={label} href={href} title={itemsTitle} feature={items[0]} items={items} onNavigate={onNavigate} labels={labels} />
   ) : (
     <div className="p-6 md:p-8">
       <ItemList title={itemsTitle} items={items} onNavigate={onNavigate} />
@@ -158,7 +169,7 @@ function PanelContent({ section, onNavigate }: { section: NavSection; onNavigate
 
 // One panel and one blur for every tab. Hopping between tabs swaps what the panel holds in place;
 // with a panel per tab, one faded out while the next faded in and the page flashed through both.
-export default function NavMenu({ sections }: { sections: NavSection[] }) {
+export default function NavMenu({ sections, labels = LABELS }: { sections: NavSection[]; labels?: NavLabels }) {
   const tone = useTone()
   const current = useSection(sections)
   const [open, setOpen] = useState<string>()
@@ -242,7 +253,7 @@ export default function NavMenu({ sections }: { sections: NavSection[] }) {
         }`}
       >
         <div className={`mx-auto w-[calc(100%-4rem)] max-w-6xl border-x ${tone.rule}`}>
-          {section && <PanelContent section={section} onNavigate={close} />}
+          {section && <PanelContent section={section} onNavigate={close} labels={labels} />}
         </div>
       </div>
     </div>
@@ -252,7 +263,7 @@ export default function NavMenu({ sections }: { sections: NavSection[] }) {
 // Phones get the sections in a sheet under the bar, opened from a text toggle in its
 // right slot. Absolute, not fixed: the sticky, blurred header is its containing block,
 // so the sheet starts at the bar's bottom whether or not the news banner sits above.
-export function MobileNav({ sections }: { sections: NavSection[] }) {
+export function MobileNav({ sections, labels = LABELS }: { sections: NavSection[]; labels?: NavLabels }) {
   const tone = useTone()
   const current = useSection(sections)
   const [open, setOpen] = useState(false)
@@ -278,7 +289,7 @@ export function MobileNav({ sections }: { sections: NavSection[] }) {
         onClick={() => setOpen((v) => !v)}
         className={`dm-mono whitespace-nowrap px-1 py-2 text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none ${tone.toggle}`}
       >
-        {open ? 'Close' : 'Menu'}
+        {open ? labels.close : labels.menu}
       </button>
       <nav
         id="mobile-nav"
