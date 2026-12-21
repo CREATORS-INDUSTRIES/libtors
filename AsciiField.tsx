@@ -73,6 +73,7 @@ const glyphAt = (v: number) => GLYPHS[Math.round(Math.min(Math.max(v, 0), 1) * (
 // holds a single frame under reduced motion. icon, an image source, is drawn in the theme's ink at
 // iconSize of the field's height, centred at iconY of it: its alpha picks the cells, its brightness their density.
 // field={false} draws the icon alone, for spots too small for the drift to read as anything but noise.
+// hold keeps the first frame up without repainting, freeing the frame budget for an animation beside it.
 export default function AsciiField({
   seed = 0,
   cell = CELL,
@@ -81,6 +82,7 @@ export default function AsciiField({
   iconSize = 0.6,
   iconY = 0.5,
   iconCell = ICON_CELL,
+  hold = false,
   className = '',
 }: {
   seed?: number
@@ -90,9 +92,13 @@ export default function AsciiField({
   iconSize?: number
   iconY?: number
   iconCell?: number
+  hold?: boolean
   className?: string
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // Refs, not deps: releasing the hold resumes the loop instead of rebuilding the field.
+  const held = useRef(hold)
+  const resume = useRef<() => void>(undefined)
   const theme = useTheme()
 
   useEffect(() => {
@@ -209,20 +215,30 @@ export default function AsciiField({
 
     const sizer = new ResizeObserver(resize)
     sizer.observe(parent)
+    const run = () => {
+      cancelAnimationFrame(frame)
+      if (visible && !still && !held.current) frame = requestAnimationFrame(loop)
+    }
+    resume.current = run
     const watcher = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
-      cancelAnimationFrame(frame)
-      if (visible && !still) frame = requestAnimationFrame(loop)
+      run()
     })
     watcher.observe(canvas)
 
     return () => {
+      resume.current = undefined
       cancelAnimationFrame(frame)
       sizer.disconnect()
       watcher.disconnect()
       if (image) image.onload = null
     }
   }, [seed, cell, field, icon, iconSize, iconY, iconCell, theme])
+
+  useEffect(() => {
+    held.current = hold
+    resume.current?.()
+  }, [hold])
 
   return <canvas ref={canvasRef} aria-hidden className={`pointer-events-none absolute inset-0 ${className}`} />
 }
