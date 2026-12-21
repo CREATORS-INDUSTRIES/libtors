@@ -12,7 +12,7 @@ const TONE: Record<Theme, Record<string, string>> = {
     rule: 'border-white/10',
     surface: 'bg-black',
     title: 'text-white/40',
-    item: 'text-white/80 hover:text-white focus-visible:text-white',
+    item: 'text-white/80 hover:bg-white/10 hover:text-white focus-visible:text-white',
     pill: 'border-white/40 text-white hover:border-white hover:bg-white hover:text-black focus-visible:border-white focus-visible:bg-white focus-visible:text-black',
     tab: 'focus-visible:text-white',
     tabOn: 'bg-white/10 text-white',
@@ -27,7 +27,7 @@ const TONE: Record<Theme, Record<string, string>> = {
     rule: 'border-black/10',
     surface: 'bg-white',
     title: 'text-black/40',
-    item: 'text-black/80 hover:text-black focus-visible:text-black',
+    item: 'text-black/80 hover:bg-black/[0.06] hover:text-black focus-visible:text-black',
     pill: 'border-black/40 text-black hover:border-black hover:bg-black hover:text-white focus-visible:border-black focus-visible:bg-black focus-visible:text-white',
     tab: 'focus-visible:text-black',
     tabOn: 'bg-black/[0.06] text-black',
@@ -97,7 +97,7 @@ function ItemList({ title, items, onNavigate, play }: { title: string; items: Na
   return (
     <>
       <p className={`dm-mono mb-4 text-xs uppercase tracking-[0.18em] ${tone.title}`}>{title}</p>
-      <ul key={play} className="flex flex-col gap-3">
+      <ul key={play} className="flex flex-col gap-1">
         {items.map((item, i) => (
           <li key={item.href}>
             <Link
@@ -105,7 +105,7 @@ function ItemList({ title, items, onNavigate, play }: { title: string; items: Na
               {...newTab(item.href)}
               onClick={onNavigate}
               style={{ '--libtors-item-delay': `${i * STAGGER_MS}ms` } as CSSProperties}
-              className={`libtors-item-in manrope group inline-flex items-center gap-1.5 text-base tracking-tight transition-colors focus-visible:outline-none ${tone.item}`}
+              className={`libtors-item-in manrope group -mx-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-base tracking-tight focus-visible:outline-none ${tone.item}`}
             >
               <ItemLabel {...item} />
             </Link>
@@ -280,7 +280,7 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
           open ? 'visible opacity-100' : 'invisible opacity-0'
         }`}
       >
-        <div className={`mx-auto w-[calc(100%-4rem)] max-w-6xl border-x ${tone.rule}`}>
+        <div className={`mx-auto w-[calc(100%-4rem)] max-w-4xl border-x ${tone.rule}`}>
           {section && <PanelContent section={section} onNavigate={close} labels={labels} play={`${shown}-${opening}`} />}
         </div>
       </div>
