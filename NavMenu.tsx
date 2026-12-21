@@ -3,6 +3,43 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
 import ExternalLinkIcon from './icons/ExternalLinkIcon'
 import { VEIL } from './hover'
+import { useTheme, type Theme } from './theme'
+
+// Covers only what sits on the page; the featured item stays white-on-image in both themes.
+const TONE: Record<Theme, Record<string, string>> = {
+  dark: {
+    rule: 'border-white/10',
+    surface: 'bg-black',
+    title: 'text-white/40',
+    item: 'text-white/80 hover:text-white focus-visible:text-white',
+    pill: 'border-white/40 text-white hover:border-white hover:bg-white hover:text-black focus-visible:border-white focus-visible:bg-white focus-visible:text-black',
+    tab: 'focus-visible:text-white',
+    tabOn: 'bg-white/10 text-white',
+    tabOff: 'text-white/50 hover:bg-white/10 hover:text-white',
+    toggle: 'text-white/70 hover:text-white focus-visible:text-white',
+    on: 'text-white',
+    off: 'text-white/50',
+    muted: 'text-white/40',
+    link: 'text-white/70',
+  },
+  light: {
+    rule: 'border-black/10',
+    surface: 'bg-white',
+    title: 'text-black/40',
+    item: 'text-black/80 hover:text-black focus-visible:text-black',
+    pill: 'border-black/40 text-black hover:border-black hover:bg-black hover:text-white focus-visible:border-black focus-visible:bg-black focus-visible:text-white',
+    tab: 'focus-visible:text-black',
+    tabOn: 'bg-black/[0.06] text-black',
+    tabOff: 'text-black hover:bg-black/[0.06]',
+    toggle: 'text-black',
+    on: 'text-black',
+    off: 'text-black/50',
+    muted: 'text-black/40',
+    link: 'text-black/70',
+  },
+}
+
+const useTone = () => TONE[useTheme()]
 
 export interface NavItem {
   label: string
@@ -41,9 +78,10 @@ function ItemLabel({ label, href }: Pick<NavItem, 'label' | 'href'>) {
 }
 
 function ItemList({ title, items, onNavigate }: { title: string; items: NavItem[]; onNavigate: () => void }) {
+  const tone = useTone()
   return (
     <>
-      <p className="dm-mono mb-5 text-sm uppercase tracking-[0.18em] text-white/40">{title}</p>
+      <p className={`dm-mono mb-5 text-sm uppercase tracking-[0.18em] ${tone.title}`}>{title}</p>
       <ul className="flex flex-col gap-3">
         {items.map((item) => (
           <li key={item.href}>
@@ -51,7 +89,7 @@ function ItemList({ title, items, onNavigate }: { title: string; items: NavItem[
               to={item.href}
               {...newTab(item.href)}
               onClick={onNavigate}
-              className="manrope group inline-flex items-center gap-1.5 text-lg tracking-tight text-white/80 transition-colors hover:text-white focus-visible:text-white focus-visible:outline-none"
+              className={`manrope group inline-flex items-center gap-1.5 text-lg tracking-tight transition-colors focus-visible:outline-none ${tone.item}`}
             >
               <ItemLabel {...item} />
             </Link>
@@ -70,12 +108,13 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate }: {
   items: NavItem[]
   onNavigate: () => void
 }) {
+  const tone = useTone()
   return (
     <div className="grid grid-cols-[3fr_2fr]">
       <Link
         to={feature.href}
         onClick={onNavigate}
-        className="group relative block aspect-[2/1] overflow-hidden border-r border-white/10 focus-visible:outline-none"
+        className={`group relative block aspect-[2/1] overflow-hidden border-r focus-visible:outline-none ${tone.rule}`}
       >
         <img src={feature.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <span aria-hidden className={`${VEIL} bg-black/20 duration-500 group-focus-visible:bg-transparent`} />
@@ -96,7 +135,7 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate }: {
             to={href}
             onClick={onNavigate}
             aria-label={`All ${label}`}
-            className="dm-mono mt-auto inline-flex self-end whitespace-nowrap rounded-full border border-white/40 px-4 py-2 text-xs uppercase tracking-[0.2em] text-white transition-colors hover:border-white hover:bg-white hover:text-black focus-visible:border-white focus-visible:bg-white focus-visible:text-black focus-visible:outline-none"
+            className={`dm-mono mt-auto inline-flex self-end whitespace-nowrap rounded-full border px-4 py-2 text-xs uppercase tracking-[0.2em] transition-colors focus-visible:outline-none ${tone.pill}`}
           >
             All
           </Link>
@@ -120,6 +159,7 @@ function PanelContent({ section, onNavigate }: { section: NavSection; onNavigate
 // One panel and one blur for every tab. Hopping between tabs swaps what the panel holds in place;
 // with a panel per tab, one faded out while the next faded in and the page flashed through both.
 export default function NavMenu({ sections }: { sections: NavSection[] }) {
+  const tone = useTone()
   const current = useSection(sections)
   const [open, setOpen] = useState<string>()
   // Outlives `open`, so the panel keeps its content while it fades out.
@@ -145,8 +185,8 @@ export default function NavMenu({ sections }: { sections: NavSection[] }) {
   const section = sections.find(({ label }) => label === shown)
 
   const tabClass = (label: string) =>
-    `dm-mono block rounded-full px-3 py-2 text-xs uppercase tracking-[0.18em] transition-colors focus-visible:text-white focus-visible:outline-none ${
-      current === label || open === label ? 'bg-white/10 text-white' : 'text-white/50 hover:bg-white/10 hover:text-white'
+    `dm-mono block rounded-full px-3 py-2 text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none ${tone.tab} ${
+      current === label || open === label ? tone.tabOn : tone.tabOff
     }`
 
   return (
@@ -197,11 +237,11 @@ export default function NavMenu({ sections }: { sections: NavSection[] }) {
       {/* The strip above keeps the hover alive on the diagonal from a centered tab to the content, across the rest of the bar. */}
       <div
         ref={panel}
-        className={`absolute inset-x-0 top-[calc(100%+1px)] border-b border-white/10 bg-black transition-opacity duration-150 before:absolute before:inset-x-0 before:bottom-full before:h-5 ${
+        className={`absolute inset-x-0 top-[calc(100%+1px)] border-b ${tone.rule} ${tone.surface} transition-opacity duration-150 before:absolute before:inset-x-0 before:bottom-full before:h-5 ${
           open ? 'visible opacity-100' : 'invisible opacity-0'
         }`}
       >
-        <div className="mx-auto w-[calc(100%-4rem)] max-w-6xl border-x border-white/10">
+        <div className={`mx-auto w-[calc(100%-4rem)] max-w-6xl border-x ${tone.rule}`}>
           {section && <PanelContent section={section} onNavigate={close} />}
         </div>
       </div>
@@ -213,6 +253,7 @@ export default function NavMenu({ sections }: { sections: NavSection[] }) {
 // right slot. Absolute, not fixed: the sticky, blurred header is its containing block,
 // so the sheet starts at the bar's bottom whether or not the news banner sits above.
 export function MobileNav({ sections }: { sections: NavSection[] }) {
+  const tone = useTone()
   const current = useSection(sections)
   const [open, setOpen] = useState(false)
 
@@ -235,13 +276,13 @@ export function MobileNav({ sections }: { sections: NavSection[] }) {
         aria-expanded={open}
         aria-controls="mobile-nav"
         onClick={() => setOpen((v) => !v)}
-        className="dm-mono whitespace-nowrap px-1 py-2 text-xs uppercase tracking-[0.18em] text-white/70 transition-colors hover:text-white focus-visible:text-white focus-visible:outline-none"
+        className={`dm-mono whitespace-nowrap px-1 py-2 text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none ${tone.toggle}`}
       >
         {open ? 'Close' : 'Menu'}
       </button>
       <nav
         id="mobile-nav"
-        className={`absolute inset-x-0 top-full h-[calc(100dvh-4rem)] border-t border-white/10 bg-black transition-opacity duration-200 ${
+        className={`absolute inset-x-0 top-full h-[calc(100dvh-4rem)] border-t ${tone.rule} ${tone.surface} transition-opacity duration-200 ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
@@ -253,19 +294,19 @@ export function MobileNav({ sections }: { sections: NavSection[] }) {
                 tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
                 aria-current={current === label ? 'page' : undefined}
-                className={`dm-mono block whitespace-nowrap border-b border-white/10 px-6 py-5 text-sm uppercase tracking-[0.18em] ${
-                  current === label ? 'text-white' : 'text-white/50'
+                className={`dm-mono block whitespace-nowrap border-b px-6 py-5 text-sm uppercase tracking-[0.18em] ${tone.rule} ${
+                  current === label ? tone.on : tone.off
                 }`}
               >
                 {label}
               </Link>
             ) : (
-              <p className="dm-mono whitespace-nowrap border-b border-white/10 px-6 py-5 text-sm uppercase tracking-[0.18em] text-white/50">
+              <p className={`dm-mono whitespace-nowrap border-b px-6 py-5 text-sm uppercase tracking-[0.18em] ${tone.rule} ${tone.off}`}>
                 {label}
               </p>
             )}
             {itemsTitle && (
-              <p className="dm-mono border-b border-white/10 py-4 pl-10 pr-6 text-xs uppercase tracking-[0.18em] text-white/40">
+              <p className={`dm-mono border-b py-4 pl-10 pr-6 text-xs uppercase tracking-[0.18em] ${tone.rule} ${tone.muted}`}>
                 {itemsTitle}
               </p>
             )}
@@ -276,7 +317,7 @@ export function MobileNav({ sections }: { sections: NavSection[] }) {
                 {...newTab(item.href)}
                 tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
-                className="manrope flex items-center gap-1.5 border-b border-white/10 py-4 pl-10 pr-6 text-sm text-white/70"
+                className={`manrope flex items-center gap-1.5 border-b py-4 pl-10 pr-6 text-sm ${tone.rule} ${tone.link}`}
               >
                 <ItemLabel {...item} />
               </Link>

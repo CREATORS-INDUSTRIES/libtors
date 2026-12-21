@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { GLYPHS } from './AsciiPortrait'
+import { useTheme } from './theme'
 
 // CSS px per glyph row; columns are a monospace advance wide.
 const CELL = 10
@@ -7,7 +8,7 @@ const ADVANCE = 0.6
 const FPS = 24
 // Raised density keeps most of the field blank, so it reads as texture behind content, not as content.
 const SPARSITY = 2.2
-const INK = 'rgba(255, 255, 255, 0.32)'
+const INK = { dark: 'rgba(255, 255, 255, 0.32)', light: 'rgba(0, 0, 0, 0.32)' }
 
 // Lattice noise: a hashed value per integer point, smoothly blended between them. No sines, so no period to spot.
 function hash(x: number, y: number, z: number) {
@@ -56,7 +57,7 @@ function density(c: number, r: number, t: number, seed: number) {
 
 // The icon is drawn on its own finer grid inside a pocket the field fades out of, so it
 // reads as a figure against the drift instead of a denser patch of it.
-const ICON_INK = '#fff'
+const ICON_INK = { dark: '#fff', light: '#000' }
 const ICON_CELL = 5
 // Pocket radius past the icon's half size, as a share of it, and the width of its fade.
 const POCKET = 1.15
@@ -69,7 +70,7 @@ const smoothstep = (a: number, b: number, x: number) => fade(Math.min(Math.max((
 const glyphAt = (v: number) => GLYPHS[Math.round(Math.min(Math.max(v, 0), 1) * (GLYPHS.length - 1))]
 
 // A field of torch glyphs drifting on its own, sized to its parent. Pauses off screen and
-// holds a single frame under reduced motion. icon, an image source, is drawn in white at
+// holds a single frame under reduced motion. icon, an image source, is drawn in the theme's ink at
 // iconSize of the field's height, centred at iconY of it: its alpha picks the cells, its brightness their density.
 // field={false} draws the icon alone, for spots too small for the drift to read as anything but noise.
 export default function AsciiField({
@@ -92,6 +93,7 @@ export default function AsciiField({
   className?: string
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const theme = useTheme()
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -112,7 +114,7 @@ export default function AsciiField({
       ctx.clearRect(0, 0, w, h)
       if (field) {
         ctx.font = `${cell}px "DM Mono", monospace`
-        ctx.fillStyle = INK
+        ctx.fillStyle = INK[theme]
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             const g = glyphAt(density(c, r, t, seed) * (pocket[r * cols + c] ?? 1))
@@ -123,7 +125,7 @@ export default function AsciiField({
       const { x0, y0, ink, phase } = glyph
       if (!ink.length) return
       ctx.font = `${iconCell}px "DM Mono", monospace`
-      ctx.fillStyle = ICON_INK
+      ctx.fillStyle = ICON_INK[theme]
       for (let r = 0; r < glyph.rows; r++) {
         for (let c = 0; c < glyph.cols; c++) {
           const i = r * glyph.cols + c
@@ -220,7 +222,7 @@ export default function AsciiField({
       watcher.disconnect()
       if (image) image.onload = null
     }
-  }, [seed, cell, field, icon, iconSize, iconY, iconCell])
+  }, [seed, cell, field, icon, iconSize, iconY, iconCell, theme])
 
   return <canvas ref={canvasRef} aria-hidden className={`pointer-events-none absolute inset-0 ${className}`} />
 }

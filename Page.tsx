@@ -1,20 +1,24 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { blurIn } from './blurIn'
+import { useTheme } from './theme'
 import './motion.css'
 
 // Frame and Rule crosses share this box, so every cross lands on a frame line.
 const FRAME_BOX = 'mx-auto w-[calc(100%-4rem)] max-w-6xl'
 
+const useRule = () => (useTheme() === 'light' ? 'border-black/10' : 'border-white/10')
+
 // The framed column every page and the footer sit in. overflow-x-clip, not
 // hidden: full-bleed lines may not scroll the page sideways, and sticky rails keep working.
 // z-[1]: positioned or transformed cells flush with the frame would otherwise paint over its lines.
 export function Frame({ as: Tag = 'div', children }: { as?: 'div' | 'footer'; children: ReactNode }) {
+  const rule = useRule()
   return (
     <Tag className="relative w-full overflow-x-clip">
       <div
         aria-hidden
-        className={`${FRAME_BOX} pointer-events-none absolute inset-0 z-[1] hidden border-x border-white/10 md:block`}
+        className={`${FRAME_BOX} pointer-events-none absolute inset-0 z-[1] hidden border-x ${rule} md:block`}
       />
       {children}
     </Tag>
@@ -44,9 +48,10 @@ export function FrameBox({ children, style }: { children: ReactNode; style?: CSS
 }
 
 function Cross({ side }: { side: 'left' | 'right' }) {
+  const ink = useTheme() === 'light' ? 'before:bg-black/40 after:bg-black/40' : 'before:bg-white/40 after:bg-white/40'
   return (
     <span
-      className={`absolute top-0 h-[0.5625rem] w-[0.5625rem] -translate-y-1/2 ${side === 'left' ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'} before:absolute before:left-1/2 before:top-0 before:h-full before:w-px before:-translate-x-1/2 before:bg-white/40 after:absolute after:left-0 after:top-1/2 after:h-px after:w-full after:-translate-y-1/2 after:bg-white/40`}
+      className={`absolute top-0 h-[0.5625rem] w-[0.5625rem] -translate-y-1/2 ${side === 'left' ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'} before:absolute before:left-1/2 before:top-0 before:h-full before:w-px before:-translate-x-1/2 after:absolute after:left-0 after:top-1/2 after:h-px after:w-full after:-translate-y-1/2 ${ink}`}
     />
   )
 }
@@ -58,7 +63,7 @@ export const BLEED = '-mx-6 w-[calc(100%+3rem)] md:-mx-8 md:w-[calc(100%+4rem)]'
 // A full-width line with crosses where it meets the frame.
 export function Line() {
   return (
-    <div aria-hidden className="relative w-full border-t border-white/10">
+    <div aria-hidden className={`relative w-full border-t ${useRule()}`}>
       <div className={`${FRAME_BOX} relative hidden md:block`}>
         <Cross side="left" />
         <Cross side="right" />
@@ -108,20 +113,24 @@ export function Cells({ className, children }: { className: string; children: Re
   )
 }
 
-const CHIP =
-  'dm-mono rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[0.65rem] uppercase tracking-[0.25em] text-white/70'
+const CHIP = 'dm-mono rounded-full border px-3 py-1.5 text-[0.65rem] uppercase tracking-[0.25em]'
+const CHIP_TONE = {
+  dark: { rest: 'border-white/15 bg-white/[0.06] text-white/70', hover: 'hover:border-white/30 hover:text-white' },
+  light: { rest: 'border-black/15 bg-black/[0.04] text-black/70', hover: 'hover:border-black/30 hover:text-black' },
+}
 
 // Detail pages link the chip back to their index.
 export function PageChip({ label, to }: { label: string; to?: string }) {
+  const tone = CHIP_TONE[useTheme()]
   if (!to) {
     return (
-      <span className={CHIP} style={blurIn('0.15s')}>
+      <span className={`${CHIP} ${tone.rest}`} style={blurIn('0.15s')}>
         {label}
       </span>
     )
   }
   return (
-    <Link to={to} className={`${CHIP} transition-colors hover:border-white/30 hover:text-white`} style={blurIn('0.15s')}>
+    <Link to={to} className={`${CHIP} ${tone.rest} transition-colors ${tone.hover}`} style={blurIn('0.15s')}>
       {label}
     </Link>
   )
@@ -174,6 +183,7 @@ export function PageHeader({
   lede?: ReactNode
   meta?: ReactNode
 }) {
+  const light = useTheme() === 'light'
   return (
     <header className="flex w-full max-w-3xl flex-col items-center text-center">
       <div className='flex flex-col justify-center items-center w-fit h-fit gap-6'>
@@ -181,13 +191,13 @@ export function PageHeader({
         <PageTitle title={title} trail={titleTrail} />
       </div>
       {lede && (
-        <p className="manrope max-w-[40rem] text-[0.95rem] leading-[1.8] text-white/85 md:text-base" style={blurIn('0.7s')}>
+        <p className={`manrope max-w-[40rem] text-[0.95rem] leading-[1.8] md:text-base ${light ? 'text-black/85' : 'text-white/85'}`} style={blurIn('0.7s')}>
           {lede}
         </p>
       )}
       {meta && (
         <div
-          className="dm-mono mt-5 flex flex-col items-center gap-1.5 text-[0.65rem] uppercase tracking-[0.25em] text-white/50"
+          className={`dm-mono mt-5 flex flex-col items-center gap-1.5 text-[0.65rem] uppercase tracking-[0.25em] ${light ? 'text-black/50' : 'text-white/50'}`}
           style={blurIn('0.7s')}
         >
           {meta}
@@ -200,7 +210,7 @@ export function PageHeader({
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <h2
-      className="manrope font-medium tracking-tight text-white text-balance"
+      className={`manrope font-medium tracking-tight text-balance ${useTheme() === 'light' ? 'text-black' : 'text-white'}`}
       style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.25rem)', letterSpacing: '-0.03em' }}
     >
       {children}
