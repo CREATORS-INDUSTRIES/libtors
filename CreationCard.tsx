@@ -20,7 +20,7 @@ export default function CreationCard({ entry }: { entry: CreationEntry }) {
     >
       <div className="relative aspect-video w-full overflow-hidden">
         <h2
-          className="manrope absolute bottom-3 left-5 z-10 font-semibold leading-none tracking-tight text-white sm:bottom-5 sm:left-8"
+          className="font-sans absolute bottom-3 left-5 z-10 font-semibold leading-none tracking-tight text-white sm:bottom-5 sm:left-8"
           style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)', letterSpacing: '-0.04em', textShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
         >
           {entry.title}
@@ -42,14 +42,14 @@ export default function CreationCard({ entry }: { entry: CreationEntry }) {
       </div>
       <div className="flex flex-col gap-3 border-t border-white/10 px-6 py-6 sm:px-8">
         <div className="flex items-center gap-3">
-          <span className="manrope whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs text-white">
+          <span className="font-sans whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs text-white">
             {entry.tag}
           </span>
           <span className="dm-mono whitespace-nowrap text-xs uppercase tracking-[0.18em] text-white/40">
             {entry.date}
           </span>
         </div>
-        <p className="manrope text-sm leading-relaxed text-white/60">{entry.summary}</p>
+        <p className="font-sans text-sm leading-relaxed text-white/60">{entry.summary}</p>
       </div>
     </Link>
   )

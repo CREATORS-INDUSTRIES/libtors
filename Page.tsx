@@ -153,7 +153,7 @@ export function PageTitle({ title, display, trail }: { title: string; display?: 
   const parts = trail ? [...words, trail] : words
   return (
     <h1
-      className={`manrope flex flex-wrap justify-center font-medium tracking-tight ${display ? 'leading-[0.95]' : 'gap-x-[0.25em] leading-[1.08]'}`}
+      className={`font-sans flex flex-wrap justify-center font-medium tracking-tight ${display ? 'leading-[0.95]' : 'gap-x-[0.25em] leading-[1.08]'}`}
       style={{
         fontSize: display ? 'clamp(4rem, 12vw, 9rem)' : 'clamp(2rem, 5vw, 3.5rem)',
         letterSpacing: display ? '-0.05em' : '-0.03em',
@@ -186,7 +186,7 @@ export function PageHeader({
   lede,
   meta,
 }: {
-  chip: string
+  chip?: string
   chipTo?: string
   title: string
   titleTrail?: ReactNode
@@ -197,11 +197,11 @@ export function PageHeader({
   return (
     <header className="flex w-full max-w-3xl flex-col items-center text-center">
       <div className='flex flex-col justify-center items-center w-fit h-fit gap-6'>
-        <PageChip label={chip} to={chipTo} />
+        {chip && <PageChip label={chip} to={chipTo} />}
         <PageTitle title={title} trail={titleTrail} />
       </div>
       {lede && (
-        <p className={`manrope max-w-[40rem] text-[0.95rem] leading-[1.8] md:text-base ${light ? 'text-black/85' : 'text-white/85'}`} style={blurIn('0.7s')}>
+        <p className={`font-sans max-w-[40rem] text-[0.95rem] leading-[1.8] md:text-base ${light ? 'text-black/85' : 'text-white/85'}`} style={blurIn('0.7s')}>
           {lede}
         </p>
       )}
@@ -220,7 +220,7 @@ export function PageHeader({
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <h2
-      className={`manrope font-medium tracking-tight text-balance ${useTheme() === 'light' ? 'text-black' : 'text-white'}`}
+      className={`font-sans font-medium tracking-tight text-balance ${useTheme() === 'light' ? 'text-black' : 'text-white'}`}
       style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.25rem)', letterSpacing: '-0.03em' }}
     >
       {children}

@@ -64,7 +64,7 @@ export default function SelfCover() {
               fontSize="30"
               fontWeight="600"
               letterSpacing="-1.3"
-              className="manrope"
+              className="font-sans"
             >
               self
             </text>

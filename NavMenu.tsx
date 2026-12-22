@@ -69,6 +69,8 @@ export interface NavSection {
   items?: NavItem[]
   /** Heads the items when they aren't the section's own label. */
   itemsTitle?: string
+  /** Further titled lists, each a column of its own beside the items. */
+  groups?: { title: string; items: NavItem[] }[]
 }
 
 function useSection(sections: NavSection[]) {
@@ -96,7 +98,7 @@ function ItemList({ title, items, onNavigate, play }: { title: string; items: Na
   const tone = useTone()
   return (
     <>
-      <p className={`dm-mono mb-4 text-xs uppercase tracking-[0.18em] ${tone.title}`}>{title}</p>
+      <p className={`font-sans mb-4 text-[14px] tracking-tight ${tone.title}`}>{title}</p>
       <ul key={play} className="flex flex-col gap-1">
         {items.map((item, i) => (
           <li key={item.href}>
@@ -105,7 +107,7 @@ function ItemList({ title, items, onNavigate, play }: { title: string; items: Na
               {...newTab(item.href)}
               onClick={onNavigate}
               style={{ '--libtors-item-delay': `${i * STAGGER_MS}ms` } as CSSProperties}
-              className={`libtors-item-in manrope group -mx-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-base tracking-tight focus-visible:outline-none ${tone.item}`}
+              className={`libtors-item-in font-sans group -mx-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-base tracking-tight focus-visible:outline-none ${tone.item}`}
             >
               <ItemLabel {...item} />
             </Link>
@@ -116,12 +118,13 @@ function ItemList({ title, items, onNavigate, play }: { title: string; items: Na
   )
 }
 
-function FeaturedItems({ label, href, title, feature, items, onNavigate, labels, play }: {
+function FeaturedItems({ label, href, title, feature, items, groups = [], onNavigate, labels, play }: {
   label: string
   href?: string
   title: string
   feature: NavItem
   items: NavItem[]
+  groups?: NavSection['groups']
   onNavigate: () => void
   labels: NavLabels
   play: string
@@ -138,20 +141,29 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate, labels,
       >
         <img src={feature.image} alt="" className="aspect-video w-full rounded-xl object-cover" />
         <span>
-          <span className={`manrope block text-lg font-semibold tracking-tight ${tone.on}`}>{feature.label}</span>
+          <span className={`font-sans block text-lg font-semibold tracking-tight ${tone.on}`}>{feature.label}</span>
           {feature.description && (
-            <span className={`manrope mt-1.5 block text-sm leading-relaxed ${tone.link}`}>{feature.description}</span>
+            <span className={`font-sans mt-1.5 block text-[14px] leading-relaxed ${tone.link}`}>{feature.description}</span>
           )}
         </span>
       </Link>
       <div className="flex flex-col p-6">
-        <ItemList title={title} items={items} onNavigate={onNavigate} play={play} />
+        <div className="flex gap-12">
+          <div>
+            <ItemList title={title} items={items} onNavigate={onNavigate} play={play} />
+          </div>
+          {groups.map((group) => (
+            <div key={group.title}>
+              <ItemList title={group.title} items={group.items} onNavigate={onNavigate} play={play} />
+            </div>
+          ))}
+        </div>
         {href && (
           <Link
             to={href}
             onClick={onNavigate}
             aria-label={labels.allOf(label)}
-            className={`dm-mono mt-auto inline-flex self-end whitespace-nowrap rounded-full border px-4 py-2 text-xs uppercase tracking-[0.2em] transition-colors focus-visible:outline-none ${tone.pill}`}
+            className={`font-sans mt-auto inline-flex self-end whitespace-nowrap rounded-full border px-4 py-2 text-[14px] tracking-tight transition-colors focus-visible:outline-none ${tone.pill}`}
           >
             {labels.all}
           </Link>
@@ -162,14 +174,21 @@ function FeaturedItems({ label, href, title, feature, items, onNavigate, labels,
 }
 
 function PanelContent({ section, onNavigate, labels, play }: { section: NavSection; onNavigate: () => void; labels: NavLabels; play: string }) {
-  const { label, href, items = [], itemsTitle = label } = section
+  const { label, href, items = [], itemsTitle = label, groups = [] } = section
   // The card shows the first item with a picture, so the list can still open on one without.
   const feature = items.find(({ image }) => image)
   return feature ? (
-    <FeaturedItems label={label} href={href} title={itemsTitle} feature={feature} items={items} onNavigate={onNavigate} labels={labels} play={play} />
+    <FeaturedItems label={label} href={href} title={itemsTitle} feature={feature} items={items} groups={groups} onNavigate={onNavigate} labels={labels} play={play} />
   ) : (
-    <div className="p-6">
-      <ItemList title={itemsTitle} items={items} onNavigate={onNavigate} play={play} />
+    <div className="flex gap-12 p-6">
+      <div>
+        <ItemList title={itemsTitle} items={items} onNavigate={onNavigate} play={play} />
+      </div>
+      {groups.map((group) => (
+        <div key={group.title}>
+          <ItemList title={group.title} items={group.items} onNavigate={onNavigate} play={play} />
+        </div>
+      ))}
     </div>
   )
 }
@@ -215,7 +234,7 @@ export default function NavMenu({ sections, labels = LABELS }: { sections: NavSe
   // No transition: Chromium can composite a background-color transition, and a composited layer
   // inside the backdrop-filtered header blinks as it comes and goes (see hover.ts).
   const tabClass = (label: string) =>
-    `dm-mono flex items-center gap-1 rounded-full px-3 py-2 text-xs uppercase tracking-[0.18em] focus-visible:outline-none ${tone.tab} ${
+    `font-sans flex items-center gap-1 rounded-full px-4 py-2 text-base tracking-tight focus-visible:outline-none ${tone.tab} ${
       current === label || open === label ? tone.tabOn : tone.tabOff
     }`
 
@@ -320,17 +339,17 @@ export function MobileNav({ sections, labels = LABELS }: { sections: NavSection[
         aria-expanded={open}
         aria-controls="mobile-nav"
         onClick={() => setOpen((v) => !v)}
-        className={`dm-mono whitespace-nowrap px-1 py-2 text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none ${tone.toggle}`}
+        className={`font-sans whitespace-nowrap px-1 py-2 text-base tracking-tight transition-colors focus-visible:outline-none ${tone.toggle}`}
       >
         {open ? labels.close : labels.menu}
       </button>
       <nav
         id="mobile-nav"
-        className={`absolute inset-x-0 top-full h-[calc(100dvh-4rem)] border-t ${tone.rule} ${tone.surface} transition-opacity duration-200 ${
+        className={`absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] border-t ${tone.rule} ${tone.surface} transition-opacity duration-200 ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        {sections.map(({ label, href, items, itemsTitle }) => (
+        {sections.map(({ label, href, items, itemsTitle, groups = [] }) => (
           <Fragment key={label}>
             {href ? (
               <Link
@@ -338,19 +357,19 @@ export function MobileNav({ sections, labels = LABELS }: { sections: NavSection[
                 tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
                 aria-current={current === label ? 'page' : undefined}
-                className={`dm-mono block whitespace-nowrap border-b px-6 py-5 text-sm uppercase tracking-[0.18em] ${tone.rule} ${
+                className={`font-sans block whitespace-nowrap border-b px-6 py-5 text-base tracking-tight ${tone.rule} ${
                   current === label ? tone.on : tone.off
                 }`}
               >
                 {label}
               </Link>
             ) : (
-              <p className={`dm-mono whitespace-nowrap border-b px-6 py-5 text-sm uppercase tracking-[0.18em] ${tone.rule} ${tone.off}`}>
+              <p className={`font-sans whitespace-nowrap border-b px-6 py-5 text-base tracking-tight ${tone.rule} ${tone.off}`}>
                 {label}
               </p>
             )}
             {itemsTitle && (
-              <p className={`dm-mono border-b py-4 pl-10 pr-6 text-xs uppercase tracking-[0.18em] ${tone.rule} ${tone.muted}`}>
+              <p className={`font-sans border-b py-4 pl-10 pr-6 text-[14px] tracking-tight ${tone.rule} ${tone.muted}`}>
                 {itemsTitle}
               </p>
             )}
@@ -361,10 +380,27 @@ export function MobileNav({ sections, labels = LABELS }: { sections: NavSection[
                 {...newTab(item.href)}
                 tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
-                className={`manrope flex items-center gap-1.5 border-b py-4 pl-10 pr-6 text-sm ${tone.rule} ${tone.link}`}
+                className={`font-sans flex items-center gap-1.5 border-b py-4 pl-10 pr-6 text-[14px] ${tone.rule} ${tone.link}`}
               >
                 <ItemLabel {...item} />
               </Link>
+            ))}
+            {groups.map((group) => (
+              <Fragment key={group.title}>
+                <p className={`font-sans border-b py-4 pl-10 pr-6 text-[14px] tracking-tight ${tone.rule} ${tone.muted}`}>{group.title}</p>
+                {group.items.map((item) => (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    {...newTab(item.href)}
+                    tabIndex={open ? 0 : -1}
+                    onClick={() => setOpen(false)}
+                    className={`font-sans flex items-center gap-1.5 border-b py-4 pl-10 pr-6 text-[14px] ${tone.rule} ${tone.link}`}
+                  >
+                    <ItemLabel {...item} />
+                  </Link>
+                ))}
+              </Fragment>
             ))}
           </Fragment>
         ))}

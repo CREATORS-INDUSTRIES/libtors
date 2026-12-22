@@ -1,7 +1,7 @@
 const MARKER = 'data-libtors-fonts'
 
 const GOOGLE_HREF =
-  'https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;1,300&family=Manrope:wght@200..800&display=swap'
+  'https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;1,300&family=Geist:wght@100..900&display=swap'
 
 const STYLE_CSS = `
 @font-face {
@@ -24,7 +24,7 @@ const STYLE_CSS = `
 :root {
   --font-display: "Syne", sans-serif;
   --font-mono: "DM Mono", monospace;
-  --font-sans: "Manrope", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+  --font-sans: "Geist", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
 }
 
 .font-display, .syne {
@@ -36,7 +36,7 @@ const STYLE_CSS = `
   font-family: var(--font-mono);
   font-style: normal;
 }
-.font-sans, .manrope {
+.font-sans {
   font-family: var(--font-sans);
   font-style: normal;
 }

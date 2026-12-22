@@ -66,7 +66,7 @@ export default function Steps({ steps, done = [], activeId, className = '' }: St
                 meaning. The open step's body is a block to work in, so it gets
                 a little more room than a finished step's one line. */}
             <div className={`min-w-0 flex-1 flex flex-col ${isActive ? 'gap-2.5' : 'gap-1'}`}>
-              <span className={`manrope text-sm leading-6 ${isDone ? 'text-black/50' : 'text-black'}`}>
+              <span className={`font-sans text-sm leading-6 ${isDone ? 'text-black/50' : 'text-black'}`}>
                 {step.title}
               </span>
               {/* Only the open step carries instructions. A finished one keeps

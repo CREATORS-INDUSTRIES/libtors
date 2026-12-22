@@ -6,7 +6,8 @@ export type Lang = 'skill' | 'term' | 'js' | 'bibtex' | 'rust'
 
 const ACCENT = 'text-[#ad5cff]'
 const STR = 'text-[#ff7a1a]'
-const DIM = 'text-white/40'
+// Fades the block's own color, so it reads on both themes.
+const DIM = 'opacity-50'
 
 function matchTokens(
   text: string,
